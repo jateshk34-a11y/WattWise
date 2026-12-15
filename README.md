@@ -199,3 +199,6 @@ The following reviewed screenshots were captured from the running application wi
 ## Documentation
 
 See [`docs/`](docs/) for product requirements, technical requirements, schema notes, and system design. Backend architecture and feature notes are in [`backend/docs/`](backend/docs/).
+
+- [Product Requirements Document](docs/PRD.md)
+- [UI/UX Brief](docs/UI_UX_BRIEF.md)
