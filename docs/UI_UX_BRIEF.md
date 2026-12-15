@@ -27,7 +27,7 @@ Bill Management is one page whose current implementation stacks the reader, calc
 
 The Dashboard begins with a page title and an Add a bill action. Four KPI cards show saved bill count, latest bill amount, latest usage, and latest billing period. Below them, a two-column layout places an observed consumption trend chart beside a recent-bills table with a link into bill history. The summary is connection-scoped; the interface asks the user to select a connection to view an individual summary. Empty data and API connection errors have explicit text states.
 
-![Reviewed WattWise dashboard screenshot](../submission/screenshots/wattwise_dashboard.png)
+![Reviewed WattWise dashboard screenshot](images/wattwise_dashboard.png)
 
 ## Bill Management layout
 
@@ -50,14 +50,14 @@ The floating launcher opens a compact, fixed conversation panel with a title, cl
 
 The panel is constrained to the viewport and is nearly full width on narrow screens. The log scrolls independently; long assistant text wraps, and Markdown tables can scroll in their own wrapper. Consent text should remain adjacent to its control and visually separate from message content.
 
-![Reviewed WattWise assistant screenshot](../submission/screenshots/wattwise_assistant.png)
+![Reviewed WattWise assistant screenshot](images/wattwise_assistant.png)
 
 The application also has reviewed screenshots of each agent, tool metadata, and same-thread continuation:
 
-- [Bill Analysis Agent routing](../submission/screenshots/bill_analysis_agent.png)
-- [Energy Insights Agent routing](../submission/screenshots/energy_insights_agent.png)
-- [Actual tool execution metadata](../submission/screenshots/tool_execution.png)
-- [Same-thread conversation continuation](../submission/screenshots/conversation_memory.png)
+- [Bill Analysis Agent routing](images/bill_analysis_agent.png)
+- [Energy Insights Agent routing](images/energy_insights_agent.png)
+- [Actual tool execution metadata](images/tool_execution.png)
+- [Same-thread conversation continuation](images/conversation_memory.png)
 
 ## Charts and data visualization
 
