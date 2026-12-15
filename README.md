@@ -1,100 +1,172 @@
 # WattWise
 
-WattWise is an electricity bill management and energy insights platform. The React + Vite frontend uses a FastAPI backend for bill reading, calculations, confirmed bill history, comparisons, and assistant requests. The previous Streamlit interface remains available as an optional fallback.
+WattWise is a local electricity bill management and energy insights application with a React and Vite frontend, a FastAPI backend, and a LangGraph-powered assistant. The backend processes uploaded bill documents locally, stores user-confirmed bill details in SQLite, and provides analysis and reporting endpoints. Model-backed assistant responses use the configured Groq integration.
 
-## Root structure
+## Features in the codebase
+
+- Extract candidate fields from uploaded electricity bills for user review and confirmation.
+- Manage electricity connections and confirmed bill history.
+- Calculate bills, compare billing periods, analyze usage, and generate recommendations and future estimates.
+- Generate downloadable PDF reports.
+- Route assistant requests through a LangGraph Supervisor to specialist agents.
+
+## Technology
+
+- Frontend: React 18, Vite, React Router, Axios, and Recharts
+- Backend: Python, FastAPI, Pydantic, and SQLite
+- Assistant: LangGraph, LangChain, and optional Groq model access
+- Document processing: Tesseract OCR, Pillow, pypdf, and pypdfium2
+
+## Repository layout
 
 ```text
 WattWise/
-├── frontend/                 # React + Vite application
 ├── backend/
-│   ├── app/                   # FastAPI application and API routes
 │   ├── agent/                 # LangGraph Supervisor and specialist agents
-│   ├── services/              # Bill, OCR, calculation, and energy services
-│   ├── tests/                 # Backend tests
-│   ├── data/                  # Local SQLite databases (not for Git)
-│   └── legacy_streamlit/      # Optional previous interface
-├── submission/               # HLD diagram and reviewed demo screenshots
-├── .env.example               # Safe configuration template
+│   ├── app/                   # FastAPI application, routes, and schemas
+│   ├── legacy_streamlit/      # Optional previous interface
+│   ├── services/              # OCR, bill history, calculations, and analytics
+│   ├── tests/                 # Backend unit and API tests
+│   └── requirements.txt
+├── docs/                      # Product, technical, and design documentation
+├── frontend/
+│   ├── src/                   # React application
+│   ├── e2e/                   # Browser QA script
+│   └── package.json
+├── submission/                # HLD diagram and reviewed demo screenshots
+├── .env.example
 └── .gitignore
 ```
 
-Create a local root `.env` from `.env.example` for development. The real `.env`, API keys, SQLite databases, and sample bill files are excluded from Git; never commit them.
+The real root `.env`, API credentials, SQLite databases, bill samples, virtual environments, and caches are local-only and excluded from Git. Never commit private values or personal bill documents.
 
-## Start the app
+## Requirements
 
-Use two PowerShell terminals from `D:\code\WattWise`.
+- Python 3.10 or newer
+- Node.js and npm
+- Tesseract OCR installed and available on `PATH` for OCR of image-based bills
+- A Groq API key only if you want to use the model-backed assistant
+
+## Configure the environment
+
+From the repository root, create a private backend configuration file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set `GROQ_API_KEY` in the local `.env` file to enable the assistant. `GROQ_MODEL` selects the configured model. Never commit `.env` or put a real key in source code.
+
+`WATTWISE_DATABASE_PATH` optionally selects the local bill database. By default, the API creates `backend/data/bill_history.sqlite3` at startup. The LangGraph checkpointer uses the separate `backend/data/assistant_memory.sqlite3` by default; set `WATTWISE_ASSISTANT_MEMORY_PATH` to use a different local path. The frontend uses `/api` by default, and Vite proxies it to `http://127.0.0.1:8001`. To change the API base, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL`. To change the Vite proxy target, set `WATTWISE_API_URL` in the shell before starting Vite.
+
+## Install and run locally
 
 ### Backend
 
+Run from the repository root in PowerShell:
+
 ```powershell
+py -3 -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install --upgrade pip
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 backend\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-API: `http://127.0.0.1:8001`; API docs: `http://127.0.0.1:8001/docs`.
+The API is at `http://127.0.0.1:8001`; interactive OpenAPI documentation is at `http://127.0.0.1:8001/docs`. Startup initializes the SQLite tables and indexes. No database file or bill data is included in the repository.
 
 ### Frontend
 
+In a second terminal:
+
 ```powershell
 cd frontend
+npm install
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Open `http://127.0.0.1:5173`. Vite proxies `/api` requests to FastAPI on port 8001.
+Open `http://127.0.0.1:5173`. Vite forwards `/api` requests to the backend on port 8001.
 
-## Fresh setup
+### Database
 
-```powershell
-py -3.13 -m venv backend\.venv
-backend\.venv\Scripts\Activate.ps1
-python -m pip install -r backend\requirements.txt
-cd frontend
-npm install
-```
+The SQLite schema is initialized by `backend/services/bill_history.py` when the API starts. It stores connection, connection identifier, and bill record tables. Set `WATTWISE_DATABASE_PATH` to an absolute path to keep the database elsewhere. Bill records and assistant checkpoints use separate local SQLite files; neither is included in Git.
 
-Set local model credentials in the ignored root `.env` according to `.env.example`. Never put credentials in source files or screenshots.
+## API overview
+
+Application routes use the `/api` prefix. The API includes:
+
+- Health and metadata: `/health`, `/openapi-info`
+- Connections: `/connections` and connection detail, matching, bill, analytics, and prediction routes
+- Bills: read/upload, list/save/delete, calculation, comparison, assignment, and estimation routes
+- Insights: `/dashboard`, `/analytics`, `/recommendations`, and `/predictions/consumption`
+- Reports: `/reports/{report_id}/pdf`
+- Assistant: `/assistant/chat` and `/assistant/threads/{thread_id}`
+
+See `/docs` while the backend is running for request and response schemas.
 
 ## Class project HLD
 
-The diagram below shows the implemented assistant architecture and its request/response flow.
+This HLD shows the implemented component boundaries and the request, tool, and response flow.
 
 ![WattWise high-level system architecture](submission/system_architecture.png)
 
-### Components and flow
+### Components and data flow
 
-1. **User and React frontend:** The user works in the dashboard and opens the Assistant interface. The browser sends a question, a UUID v4 thread ID, the selected connection, and explicit bill/history consent flags.
-2. **FastAPI backend:** `POST /api/assistant/chat` validates the request, applies connection and consent checks, and invokes the assistant workflow. It returns the answer with the selected agent, tools actually executed, workflow status, and thread ID.
-3. **LangGraph Supervisor Agent:** A structured model decision selects one specialist for each request. The Supervisor routes the request; it does not calculate the bill or return the user-facing analysis itself.
-4. **Bill Analysis Agent:** A LangGraph ReAct agent uses LangChain tools for user-supplied bill calculations, consented confirmed bill details, saved bill comparisons, and saved usage analysis.
-5. **Energy Insights Agent:** A second LangGraph ReAct agent uses tools for consented usage recommendations, consumption prediction, and future bill estimates that require a user-provided rate.
-6. **Tools and existing backend services:** Tools call WattWise services, including `calculator`, `bill_history`, `bill_comparison`, `data_analyzer`, `recommendations`, `predictor`, and `future_bill`. Tool results provide the numeric bill and usage facts; predictions and future bill amounts are estimates.
-7. **SQLite storage:** Confirmed bill records are stored in `backend/data/bill_history.sqlite3` by default. A separate persistent SQLite LangGraph checkpointer stores conversation state in `backend/data/assistant_memory.sqlite3`, keyed by thread ID. Configure alternate local paths with `WATTWISE_DATABASE_PATH` and `WATTWISE_ASSISTANT_MEMORY_PATH`.
+1. **User and React frontend:** The user works in the dashboard and Assistant. The frontend sends the question, UUID v4 thread ID, selected connection, and bill/history consent flags.
+2. **FastAPI backend:** `POST /api/assistant/chat` validates the request and connection, applies consent checks, invokes the assistant workflow, and returns the answer with selected-agent, actually executed-tool, workflow-status, and thread metadata.
+3. **LangGraph Supervisor Agent:** The Supervisor obtains a structured routing decision and selects one specialist. It routes requests rather than answering the user itself.
+4. **Bill Analysis Agent:** A LangGraph ReAct agent has LangChain tools named `calculate_bill`, `get_latest_confirmed_bill`, `compare_saved_bills`, and `analyze_saved_usage`.
+5. **Energy Insights Agent:** A second LangGraph ReAct agent has LangChain tools named `get_energy_recommendations`, `predict_consumption`, and `estimate_future_bill`.
+6. **Tools and existing backend services:** The tools call existing WattWise services: `calculator`, `bill_history`, `bill_comparison`, `data_analyzer`, `recommendations`, `predictor`, and `future_bill`. User-provided rates and charges are required for bill estimates; predictions and future amounts are estimates.
+7. **SQLite storage:** Confirmed bill records are stored in `backend/data/bill_history.sqlite3` by default. A separate persistent LangGraph SQLite checkpointer stores conversation state in `backend/data/assistant_memory.sqlite3`, keyed by thread ID.
 
-In short: **User → React → FastAPI → LangGraph Supervisor → selected specialist → LangChain tool → existing service and SQLite data → agent response → FastAPI → React.** The checkpointer persists messages for the same thread separately from bill records. The Assistant's Clear conversation action deletes that thread's checkpoints.
+**Flow:** User → React → FastAPI → LangGraph Supervisor → selected agent → LangChain tool → WattWise service and, when applicable, bill SQLite → agent response → FastAPI → React. The checkpointer persists conversation state separately from bill records. Clear conversation deletes that thread's checkpoints.
 
-Saved bill details and history reach tools only when their corresponding consent is provided. Raw OCR text and bill identifiers are not supplied to assistant tools. If a bill/history request needs verification but no relevant tool runs, the backend withholds a personalized result and reports a partial workflow.
+Bill details and history are passed to the assistant tools only when the matching consent is provided. Raw OCR text and bill identifiers are not supplied to assistant tools. If a bill/history question needs verification but no relevant tool runs, the backend returns a partial workflow and withholds a personalized result. The optional Streamlit fallback still uses its legacy deterministic workflow and does not display Supervisor routing metadata.
 
-### Assistant routing and memory
+## LangGraph assistant workflow
 
-The API assistant uses a model-routed LangGraph Supervisor and two LangGraph ReAct specialists. The agents have separate LangChain tool bindings that call existing deterministic services; they do not replace those services. The response's `selected_agent`, `executed_tools`, and `workflow_status` describe the actual workflow. The React Assistant displays the returned routing metadata and supports Markdown responses.
+`backend/agent/supervisor.py` builds the request-scoped LangGraph `StateGraph`. The Supervisor uses a structured route decision to select the Bill Analysis Agent or Energy Insights Agent. Each specialist is a LangGraph ReAct agent bound to its own LangChain tools, which call the existing WattWise services. The collected response includes the agent selected and only the tools actually executed. Each request uses a UUID v4 thread; the persistent SQLite checkpointer retains that thread's conversation until it is cleared. The React Assistant displays the returned routing metadata and renders Markdown responses.
 
-The frontend creates a UUID v4 per browser tab and reuses it for conversation continuation. Different thread IDs have separate checkpointed state. Clearing a conversation deletes its thread's saved checkpoints. The local application does not provide user-account authentication, so thread separation is by per-tab UUID rather than account identity. The optional Streamlit fallback remains on its legacy deterministic workflow and does not display Supervisor routing metadata.
+Consent flags gate confirmed bill and saved-history data. The agents are instructed to ground bill and usage facts in current tool results, avoid unsupported tariffs and billing rules, and identify predictions as estimates. Relevant personalized answers are withheld when no tool ran.
+
+Example prompts:
+
+- “What are the amount and usage on my latest saved bill?”
+- “Compare my two saved billing periods.”
+- “Give insights from my saved monthly usage history.”
+- “Estimate a future bill using this per-unit rate.”
+
+Prompts about saved records require a selected connection and the matching in-app consent.
+
+## Tests and build checks
+
+Run from the repository root unless noted:
+
+```powershell
+backend\.venv\Scripts\python.exe -m unittest discover -s backend\tests -v
+cd frontend
+npm test
+npm run build
+npm run test:e2e
+```
+
+The browser QA script may require a locally available browser in addition to the listed dependencies.
 
 ## Screenshots
 
-These reviewed screenshots were captured from the running application using an isolated synthetic QA connection. The displayed bill values are synthetic and are not real customer records.
+The following reviewed screenshots were captured from the running application with an isolated synthetic QA connection. Displayed bill values are synthetic and are not real customer records.
 
 ### Dashboard
 
 ![WattWise dashboard](submission/screenshots/wattwise_dashboard.png)
 
-### Assistant and Bill Analysis Agent
+### Bill Analysis Agent
 
-![Assistant with Bill Analysis routing and tool result](submission/screenshots/bill_analysis_agent.png)
+![Bill Analysis Agent routing and tool response](submission/screenshots/bill_analysis_agent.png)
 
 ### Energy Insights Agent
 
-![Assistant with Energy Insights routing and tool result](submission/screenshots/energy_insights_agent.png)
+![Energy Insights Agent routing and tool response](submission/screenshots/energy_insights_agent.png)
 
 ### Tool execution
 
@@ -108,20 +180,6 @@ These reviewed screenshots were captured from the running application using an i
 
 ![WattWise assistant interface](submission/screenshots/wattwise_assistant.png)
 
-## Data and configuration
+## Documentation
 
-The bill database and assistant checkpointer are separate local SQLite files. OCR supports PDF, JPG/JPEG, and PNG through the existing local bill-reader service. OCR values are candidate values for the user to review and confirm before saving. Sample bill images and database files are local development data and should not be committed.
-
-Use `.env.example` as the configuration template and keep real secrets in the ignored root `.env`. Do not include credentials, databases, or private bill information in public issues, commits, or screenshots.
-
-## Checks
-
-```powershell
-backend\.venv\Scripts\python.exe -m unittest discover -s backend\tests -v
-cd frontend
-npm test
-npm run build
-npm run test:e2e
-```
-
-Additional architecture and feature notes are in `backend/docs/`.
+See [`docs/`](docs/) for product requirements, technical requirements, schema notes, and system design. Backend architecture and feature notes are in [`backend/docs/`](backend/docs/).

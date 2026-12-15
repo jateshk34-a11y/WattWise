@@ -1,0 +1,85 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python environments, bytecode, test, and tool caches
+.venv/
+venv/
+env/
+**/.venv/
+**/.test-venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# JavaScript dependencies and build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+
+# Local databases and backups, including SQLite journals
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.db
+*.db-*
+*.bak
+*.backup
+*.dump
+backend/data/*.csv
+
+# Private inputs, archives, and generated output
+**/billtest*/
+**/test-bill*/
+**/customer-bill*/
+**/uploaded-bill*/
+**/uploads/
+**/archive/
+**/backups/
+**/qa_reports/
+*.pdf
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+models/*.pkl
+
+# Local application and machine configuration
+.vscode/
+**/.vscode/
+.idea/
+**/.idea/
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+backend/.streamlit/
+backend/ide_config/
+**/.kilo/
+.DS_Store
+Thumbs.db
+desktop.ini
+.gitkeep
+
+# Local-only Word exports and large walkthrough recording
+backend/project_docs/*.docx
+submission/*.docx
+submission/*.webm
+submission/*.json
+submission/*.mmd
+submission/video_walkthrough_script.md
