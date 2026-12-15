@@ -1,0 +1,1 @@
+﻿"""Legacy Streamlit fallback application."""

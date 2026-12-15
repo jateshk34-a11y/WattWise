@@ -1,0 +1,3 @@
+from backend.legacy_streamlit.ui_pages import render_bill_management_page
+
+render_bill_management_page()

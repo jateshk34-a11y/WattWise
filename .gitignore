@@ -1,0 +1,76 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python environments, bytecode, test and tool caches
+.venv/
+venv/
+env/
+**/.venv/
+**/.test-venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+.ruff_cache/
+**/.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# JavaScript dependencies and build output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+
+# Local databases and backups, including SQLite journals
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.db
+*.db-*
+*.bak
+*.backup
+*.dump
+
+# Private inputs and generated outputs
+**/billtest*/
+**/test-bill*/
+**/customer-bill*/
+**/uploaded-bill*/
+**/uploads/
+**/archive/
+**/backups/
+**/qa_reports/
+*.pdf
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Local application and machine configuration
+.vscode/
+**/.vscode/
+.idea/
+**/.idea/
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+desktop.ini
+.gitkeep
+
+# Local agent and Streamlit configuration
+**/.kilo/
+**/.streamlit/
