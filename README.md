@@ -109,6 +109,8 @@ This HLD shows the implemented component boundaries and the request, tool, and r
 
 ![WattWise high-level system architecture](submission/system_architecture.png)
 
+Editable source: [`submission/system_architecture.mmd`](submission/system_architecture.mmd).
+
 ## Class project LLD
 
 The low-level design expands the active assistant request path into its React components, FastAPI schemas and consent validation, LangGraph state and routing, specialist tool bindings, existing services, and the two separate SQLite stores.

@@ -82,4 +82,5 @@ submission/*.docx
 submission/*.webm
 submission/*.json
 submission/*.mmd
+!submission/system_architecture.mmd
 submission/video_walkthrough_script.md

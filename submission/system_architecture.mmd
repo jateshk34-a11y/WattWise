@@ -1,0 +1,72 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","primaryTextColor":"#172B4D","lineColor":"#526579","clusterBkg":"#F8FAFC","clusterBorder":"#CBD5E1"}}}%%
+flowchart TB
+  classDef frontend fill:#E8F1FF,stroke:#315A9B,color:#13243C,stroke-width:2px
+  classDef api fill:#EDF7F0,stroke:#3A7955,color:#173D29,stroke-width:2px
+  classDef agent fill:#FFF1D6,stroke:#BD8122,color:#4D3210,stroke-width:2px
+  classDef tool fill:#FFF9ED,stroke:#C9A864,color:#382D18,stroke-width:1.5px
+  classDef service fill:#EDF7F0,stroke:#3A7955,color:#173D29,stroke-width:2px
+  classDef storage fill:#F2EAFF,stroke:#7754A5,color:#2F1D49,stroke-width:2px
+  classDef model fill:#F1EAFE,stroke:#7754A5,color:#2F1D49,stroke-width:2px
+
+  subgraph CLIENT[React client]
+    direction LR
+    UI[React + Vite<br/>Dashboard · Bill Management · Assistant]
+  end
+
+  subgraph API[FastAPI boundary]
+    direction LR
+    CHAT[POST /api/assistant/chat<br/>Pydantic validation · connection scope · consent]
+    RESPONSE[AssistantResponse<br/>answer · selected agent · actual tools · status · thread ID]
+  end
+
+  subgraph GRAPH[LangGraph request workflow]
+    direction LR
+    SUP[Supervisor<br/>structured RoutingDecision<br/>routes to one specialist]
+    BA[Bill Analysis Agent<br/>LangGraph ReAct]
+    EA[Energy Insights Agent<br/>LangGraph ReAct]
+    COLLECT[collect_result<br/>current answer · actual ToolMessage names · status/error]
+  end
+  MODEL[Configured ChatGroq model<br/>used for routing and specialist reasoning]
+
+  subgraph TOOLSET[Actual LangChain tool bindings]
+    direction LR
+    BILLTOOLS[Bill Analysis<br/>calculate_bill → calculator<br/>get_latest_confirmed_bill → consented request fields<br/>compare_saved_bills → history + comparison<br/>analyze_saved_usage → history + analyzer<br/>Service results return to calling agent]
+    ENERGYTOOLS[Energy Insights<br/>get_energy_recommendations → history + recommendations<br/>predict_consumption → history + predictor<br/>estimate_future_bill → history + predictor + future_bill<br/>Service results return to calling agent]
+  end
+
+  SERVICES[Existing WattWise services<br/>bill_reader · calculator · bill_history · bill_comparison · data_analyzer<br/>recommendations · predictor · future_bill · pdf_report]
+
+  subgraph DATA[Separate local SQLite persistence]
+    direction LR
+    BILLDB[(bill_history.sqlite3<br/>connections · connection_identifiers · bill_records)]
+    CHECKPOINT[(assistant_memory.sqlite3<br/>LangGraph SqliteSaver · UUID v4 thread_id)]
+  end
+
+  UI -->|question · thread_id · connection · consent| CHAT
+  CHAT --> SUP
+  SUP <-->|structured route decision| MODEL
+  SUP -->|bill_analysis| BA
+  SUP -->|energy_insights| EA
+  BA --> BILLTOOLS
+  EA --> ENERGYTOOLS
+  BILLTOOLS -->|calculator and history services| SERVICES
+  ENERGYTOOLS -->|history and estimate services| SERVICES
+  SERVICES -->|saved history queries| BILLDB
+  SUP -. restore/save state by thread_id .-> CHECKPOINT
+  BA -. agent response .-> COLLECT
+  EA -. agent response .-> COLLECT
+  COLLECT -->|answer · agent · actual tools · status| RESPONSE
+  RESPONSE -->|JSON response| UI
+
+  class UI frontend
+  class CHAT,RESPONSE api
+  class SUP,BA,EA,COLLECT agent
+  class BILLTOOLS,ENERGYTOOLS tool
+  class SERVICES service
+  class BILLDB,CHECKPOINT storage
+  class MODEL model
+  style CLIENT fill:#F3F7FF,stroke:#315A9B,stroke-width:2px
+  style API fill:#F2FAF5,stroke:#3A7955,stroke-width:2px
+  style GRAPH fill:#F8F3FF,stroke:#7754A5,stroke-width:2px
+  style TOOLSET fill:#FFFCF2,stroke:#C9A864,stroke-width:2px
+  style DATA fill:#F8F4FF,stroke:#7754A5,stroke-width:2px
