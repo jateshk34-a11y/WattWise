@@ -33,7 +33,6 @@ WattWise/
 │   ├── src/                   # React application
 │   ├── e2e/                   # Browser QA script
 │   └── package.json
-├── submission/                # HLD diagram and reviewed demo screenshots
 ├── .env.example
 └── .gitignore
 ```
@@ -107,15 +106,15 @@ See `/docs` while the backend is running for request and response schemas.
 
 This HLD shows the implemented component boundaries and the request, tool, and response flow.
 
-![WattWise high-level system architecture](submission/system_architecture.png)
+![WattWise high-level system architecture](docs/system_architecture.png)
 
-Editable source: [`submission/system_architecture.mmd`](submission/system_architecture.mmd).
+Editable source: [`docs/system_architecture.mmd`](docs/system_architecture.mmd).
 
 ## Class project LLD
 
 The low-level design expands the active assistant request path into its React components, FastAPI schemas and consent validation, LangGraph state and routing, specialist tool bindings, existing services, and the two separate SQLite stores.
 
-![WattWise low-level assistant design](submission/system_low_level_design.png)
+![WattWise low-level assistant design](docs/system_low_level_design.png)
 
 ### Internal assistant execution flow
 
@@ -169,34 +168,6 @@ npm run test:e2e
 ```
 
 The browser QA script may require a locally available browser in addition to the listed dependencies.
-
-## Screenshots
-
-The following reviewed screenshots were captured from the running application with an isolated synthetic QA connection. Displayed bill values are synthetic and are not real customer records.
-
-### Dashboard
-
-![WattWise dashboard](submission/screenshots/wattwise_dashboard.png)
-
-### Bill Analysis Agent
-
-![Bill Analysis Agent routing and tool response](submission/screenshots/bill_analysis_agent.png)
-
-### Energy Insights Agent
-
-![Energy Insights Agent routing and tool response](submission/screenshots/energy_insights_agent.png)
-
-### Tool execution
-
-![Assistant tool execution metadata](submission/screenshots/tool_execution.png)
-
-### Conversation memory
-
-![Same-thread conversation continuation](submission/screenshots/conversation_memory.png)
-
-### Assistant interface
-
-![WattWise assistant interface](submission/screenshots/wattwise_assistant.png)
 
 ## Documentation
 

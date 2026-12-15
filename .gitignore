@@ -76,11 +76,6 @@ Thumbs.db
 desktop.ini
 .gitkeep
 
-# Local-only Word exports and large walkthrough recording
+# Assignment submission and evidence artifacts are kept out of the project repo.
 backend/project_docs/*.docx
-submission/*.docx
-submission/*.webm
-submission/*.json
-submission/*.mmd
-!submission/system_architecture.mmd
-submission/video_walkthrough_script.md
+submission/
