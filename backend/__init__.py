@@ -1,1 +1,1 @@
-
+"""WattWise backend package."""

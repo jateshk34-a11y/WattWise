@@ -8,7 +8,7 @@ WattWise is a local-first electricity-bill workspace. The primary interface is R
 
 Included capabilities: connection management; local bill OCR followed by human review; bill calculation, history, search, comparison, deletion, and assignment; dashboard and analytics; recommendations; deterministic consumption prediction; future bill estimate; on-demand PDF report; optional assistant.
 
-Excluded: utility account integrations, automatic bill retrieval/payment, cloud synchronization, authentication/multi-user access, tariff lookup, trained ML prediction, persistent chat, storing source uploads, and retaining generated reports.
+Excluded: utility account integrations, automatic bill retrieval/payment, cloud synchronization, authentication/multi-user access, tariff lookup, trained ML prediction, transcript browsing/search, storing source uploads, and retaining generated reports.
 
 ## Runtime requirements
 
@@ -46,7 +46,7 @@ Future bill estimates use predicted consumption and a user-entered rate plus opt
 
 ### FR-06 Assistant
 
-Opening the assistant does not call the model. Conversations are request-scoped and not persisted. The user separately consents to including the latest confirmed bill or a sanitized history summary. Context is prepared server-side; raw uploads/OCR text are not passed to the assistant. Python services remain the source for calculation results.
+Opening the assistant does not call the model. Conversation state is persisted in a separate SQLite LangGraph checkpointer, keyed by a UUID v4 thread ID, until the user clears that thread. The visible message list is held in React state and is not replayed from the checkpointer after a page reload. The user separately consents to including the latest confirmed bill or a sanitized history summary. Context is prepared server-side; raw uploads/OCR text are not passed to the assistant. Python services remain the source for calculation results.
 
 ## Quality and security requirements
 
