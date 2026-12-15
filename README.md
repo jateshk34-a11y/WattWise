@@ -109,6 +109,22 @@ This HLD shows the implemented component boundaries and the request, tool, and r
 
 ![WattWise high-level system architecture](submission/system_architecture.png)
 
+## Class project LLD
+
+The low-level design expands the active assistant request path into its React components, FastAPI schemas and consent validation, LangGraph state and routing, specialist tool bindings, existing services, and the two separate SQLite stores.
+
+![WattWise low-level assistant design](submission/system_low_level_design.png)
+
+### Internal assistant execution flow
+
+1. `frontend/src/components/Assistant.jsx` sends the question, session-persisted UUID v4 thread ID, selected connection, and enabled consent values through `frontend/src/services/api.js`.
+2. `POST /api/assistant/chat` validates `AssistantRequest`, checks the selected connection and consent scope, and allowlists confirmed bill fields only when bill sharing is enabled. It invokes `execute_assistant_request` with the route's supported context.
+3. `backend/agent/supervisor.py` restores the thread's checkpoint, adds the sanitized question to `AssistantState`, and uses a structured `RoutingDecision` to select one specialist based on recent messages.
+4. The chosen ReAct agent invokes its bound LangChain tools. Those tools call existing calculator, bill-history, comparison, analysis, recommendation, prediction, and future-bill services; saved records are read from the bill-history SQLite database when consent and connection scope allow it.
+5. The graph collects the current-turn answer, actual `ToolMessage` tool names, status, and any safe error. LangGraph persists the updated state in the separate SQLite `SqliteSaver` checkpointer under the same thread ID, and FastAPI returns `AssistantResponse` for the React UI.
+
+The route currently passes `calculation_inputs=None`; therefore the conditionally defined `calculate_submitted_values` tool is not available through this assistant endpoint. The request schema also declares calculation-result and historical-context fields that this route does not forward to the graph. The LLD depicts the active endpoint behavior.
+
 ### Components and data flow
 
 1. **User and React frontend:** The user works in the dashboard and Assistant. The frontend sends the question, UUID v4 thread ID, selected connection, and bill/history consent flags.

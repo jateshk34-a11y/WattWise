@@ -1,0 +1,71 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, sans-serif","fontSize":"18px","lineColor":"#526579","primaryTextColor":"#172B4D","clusterBkg":"#F8FAFC","clusterBorder":"#CBD5E1"}}}%%
+flowchart TB
+  classDef frontend fill:#E8F2FF,stroke:#2864A5,color:#142B45,stroke-width:2px
+  classDef api fill:#E8F7F1,stroke:#16805D,color:#153D31,stroke-width:2px
+  classDef agents fill:#F1EAFE,stroke:#7043A5,color:#30204A,stroke-width:2px
+  classDef tools fill:#FFF4DB,stroke:#B77A00,color:#493400,stroke-width:2px
+  classDef service fill:#EAF6F7,stroke:#27818C,color:#193C40,stroke-width:2px
+  classDef database fill:#FDECEC,stroke:#A33D44,color:#4C2023,stroke-width:2px
+
+  subgraph REQUEST[1–3 · User request and API validation]
+    direction LR
+    User[User] --> UI[React Assistant.jsx<br/>consent toggles · confirmed bill lookup<br/>sessionStorage UUID v4 thread ID<br/>Axios frontend/src/services/api.js]
+    UI -->|POST /api/assistant/chat JSON| Endpoint[FastAPI backend/app/api/routes/api.py]
+    Endpoint --> Schema[AssistantRequest<br/>question 1–4000 chars · UUID v4 thread_id<br/>conversation_history ≤20 · consent flags<br/>connection_id positive if supplied]
+    Schema --> Validate[Validate connection and required scope<br/>sanitize allowlisted bill fields only with consent<br/>invoke execute_assistant_request<br/>route passes calculation_inputs=None<br/>workflow exception returns HTTP 503 safe detail]
+  end
+
+  subgraph GRAPH[4 · LangGraph · backend/agent/supervisor.py]
+    direction TB
+    State[AssistantState<br/>messages: add_messages<br/>selected_agent? · executed_tools: operator.add<br/>workflow_status? · answer? · error?]
+    Supervisor[supervise<br/>model.with_structured_outputRoutingDecision<br/>routes from recent 12 messages; does not answer]
+    Route[RoutingDecision<br/>agent: bill_analysis or energy_insights<br/>rationale: max 240 chars]
+    Bill[Bill Analysis Agent<br/>create_react_agent]
+    Energy[Energy Insights Agent<br/>create_react_agent]
+    Collect[collect_result / after_agent<br/>current-turn answer + actual ToolMessage names<br/>tool failure → partial/failed status<br/>required data without tool → safe unverified response]
+    Validate --> State --> Supervisor --> Route
+    Route -->|bill_analysis| Bill
+    Route -->|energy_insights| Energy
+    Bill --> Collect
+    Energy --> Collect
+  end
+
+  subgraph TOOLSET[5 · LangChain StructuredTool bindings and existing service calls]
+    direction LR
+    BillTools[Bill Analysis tools<br/><br/>calculate_bill<br/>inputs: units_consumed_kwh: float,<br/>per_unit_rate: float, fixed_charges=0,<br/>taxes=0, adjustments=0<br/>→ services.calculator.calculate_bill<br/><br/>get_latest_confirmed_bill<br/>→ consent-gated sanitized current bill fields<br/><br/>compare_saved_bills<br/>inputs: previous_period: str,<br/>current_period: str<br/>→ bill_history.list_bill_records +<br/>bill_comparison.compare_bills<br/><br/>analyze_saved_usage<br/>→ bill_history.list_bill_records +<br/>data_analyzer.analyze_consumption]
+    EnergyTools[Energy Insights tools<br/><br/>get_energy_recommendations<br/>→ bill_history.list_bill_records +<br/>recommendations.generate_recommendations<br/><br/>predict_consumption<br/>→ bill_history.list_bill_records +<br/>predictor.predict_next_month_consumption<br/><br/>estimate_future_bill<br/>inputs: per_unit_rate: float,<br/>fixed_charges/taxes/adjustments: float?<br/>→ predictor + future_bill.estimate_future_bill]
+    Bill --> BillTools
+    Energy --> EnergyTools
+  end
+
+  subgraph STORAGE[6 · Local persistence and response]
+    direction LR
+    HistoryService[Existing backend services<br/>bill_history.list_bill_records<br/>calculator · comparison · analysis<br/>recommendations · predictor · forecast]
+    BillDB[bill_history.sqlite3<br/>connections · connection_identifiers<br/>bill_records: period, kWh, charge fields<br/>connection_id FK · extra_fields_json]
+    Checkpoint[assistant_memory.sqlite3<br/>LangGraph SqliteSaver<br/>thread_id-keyed persistent state]
+    Result[AssistantResponse<br/>answer · selected_agent · executed_tools<br/>workflow_status · thread_id · error?]
+    Browser[React renders answer and actual<br/>routing/tool metadata]
+  end
+
+  BillTools -->|service calls| HistoryService
+  EnergyTools -->|service calls| HistoryService
+  HistoryService -->|SQLite reads| BillDB
+  BillTools -->|tool observations| Bill
+  EnergyTools -->|tool observations| Energy
+  Validate -.->|current sanitized bill with consent| BillTools
+  State -.->|graph.get_state by thread_id| Checkpoint
+  Collect -.->|graph.invoke persists checkpoint| Checkpoint
+  Collect -->|tool results inform agent answer| Result
+  Result -->|JSON response| Browser
+
+  class User,UI frontend
+  class Endpoint,Schema,Validate,Result api
+  class State,Supervisor,Route,Bill,Energy,Collect agents
+  class BillTools,EnergyTools tools
+  class HistoryService service
+  class BillDB,Checkpoint database
+  class Browser frontend
+  style REQUEST fill:#F0F6FF,stroke:#2864A5,stroke-width:2px
+  style GRAPH fill:#F6F0FF,stroke:#7043A5,stroke-width:2px
+  style TOOLSET fill:#FFFAED,stroke:#B77A00,stroke-width:2px
+  style STORAGE fill:#F3FAFB,stroke:#27818C,stroke-width:2px
